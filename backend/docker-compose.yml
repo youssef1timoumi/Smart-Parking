@@ -1,0 +1,113 @@
+# Smart Parking · the whole microservices backend + the frontend in one command (run it from backend/):
+#   docker compose up -d --build
+# 10 containers on the "parking-net" network: MongoDB, RabbitMQ, 6 microservices, the API gateway, the frontend.
+#   frontend (nginx)  http://localhost:8080   serves ../frontend and forwards /api to the gateway
+#   api-gateway       http://localhost:3000   the API for the ESP32 and the mobile app
+# Services find each other by name (http://card-service:3003). Secrets come from backend/.env (copy .env.example).
+
+name: smart-parking
+
+# A stopped service makes DNS lookups of its name hang ~4 s. Node resolves names on a pool of only 4 threads,
+# so a few such lookups would block the calls to the healthy services too: bigger pool + short DNS timeout.
+x-node: &node
+  UV_THREADPOOL_SIZE: 32
+x-dns: &dns ["timeout:1", "attempts:1"]
+
+x-service: &service
+  restart: always
+  env_file: .env
+  dns_opt: *dns
+  networks: [parking-net]
+  depends_on:
+    mongodb: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+
+services:
+  mongodb:
+    image: mongo:7
+    restart: always
+    volumes: [mongo-data:/data/db]
+    networks: [parking-net]
+    ports: ["127.0.0.1:27018:27017"]          # Compass: mongodb://localhost:27018 (local only, never public)
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    restart: always
+    networks: [parking-net]
+    ports: ["127.0.0.1:15672:15672"]          # admin UI (guest / guest), local only
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  auth-service:
+    <<: *service
+    build: ./auth-service
+    environment: { <<: *node, PORT: 3001, MONGO_URL: "mongodb://mongodb:27017/auth_db", RABBITMQ_URL: "amqp://rabbitmq:5672" }
+
+  client-service:
+    <<: *service
+    build: ./client-service
+    environment: { <<: *node, PORT: 3002, MONGO_URL: "mongodb://mongodb:27017/client_db", RABBITMQ_URL: "amqp://rabbitmq:5672",
+                   CARD_SERVICE_URL: "http://card-service:3003" }
+
+  card-service:
+    <<: *service
+    build: ./card-service
+    environment: { <<: *node, PORT: 3003, MONGO_URL: "mongodb://mongodb:27017/card_db", RABBITMQ_URL: "amqp://rabbitmq:5672" }
+
+  visit-service:
+    <<: *service
+    build: ./visit-service
+    environment: { <<: *node, PORT: 3004, MONGO_URL: "mongodb://mongodb:27017/visit_db", RABBITMQ_URL: "amqp://rabbitmq:5672",
+                   CARD_SERVICE_URL: "http://card-service:3003" }
+
+  payment-service:
+    <<: *service
+    build: ./payment-service
+    environment: { <<: *node, PORT: 3005, MONGO_URL: "mongodb://mongodb:27017/payment_db", RABBITMQ_URL: "amqp://rabbitmq:5672" }
+
+  device-service:
+    <<: *service
+    build: ./device-service
+    environment: { <<: *node, PORT: 3006, MONGO_URL: "mongodb://mongodb:27017/device_db", RABBITMQ_URL: "amqp://rabbitmq:5672" }
+
+  api-gateway:
+    build: ./api-gateway
+    restart: always
+    env_file: .env
+    networks: [parking-net]
+    ports: ["3000:3000"]
+    dns_opt: *dns
+    environment:
+      <<: *node
+      PORT: 3000
+      AUTH_SERVICE_URL: http://auth-service:3001
+      CLIENT_SERVICE_URL: http://client-service:3002
+      CARD_SERVICE_URL: http://card-service:3003
+      VISIT_SERVICE_URL: http://visit-service:3004
+      PAYMENT_SERVICE_URL: http://payment-service:3005
+      DEVICE_SERVICE_URL: http://device-service:3006
+    depends_on: [auth-service, client-service, card-service, visit-service, payment-service, device-service]
+
+  frontend:
+    image: nginx:1.27-alpine
+    restart: always
+    networks: [parking-net]
+    ports: ["8080:80"]
+    volumes:
+      - ../frontend:/usr/share/nginx/html:ro
+      - ../frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [api-gateway]
+
+networks:
+  parking-net:
+
+volumes:
+  mongo-data:

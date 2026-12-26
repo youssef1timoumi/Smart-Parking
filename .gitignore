@@ -22,3 +22,10 @@ desktop.ini
 build/
 *.bin
 *.elf
+
+# Local only
+.env.*
+!.env.example
+.claude/
+students/
+docs/deploy/
