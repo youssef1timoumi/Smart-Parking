@@ -155,6 +155,7 @@ let sessionCloturee = false;
 let sessionTimer = null;
 let codeTimer = null;
 let codeExpireA = 0;
+let codeFenetreMs = 25000;        // full length of the countdown (for the progress bar)
 let codeExpiryRedirectTimer = null;
 let soldeReference = 0;
 let soldeMaximum = 0;
@@ -837,7 +838,8 @@ function commencerCompteCode() {
   clearTimeout(codeExpiryRedirectTimer);
   codeExpiryRedirectTimer = null;
   document.querySelector("#code-expiry-modal").hidden = true;
-  codeExpireA = Date.now() + dureeFenetreCode();
+  codeFenetreMs = dureeFenetreCode();
+  codeExpireA = Date.now() + codeFenetreMs;
   codeInput.disabled = false;
   codeInput.value = "";
   const errEl = document.querySelector("#code-error");
@@ -860,6 +862,15 @@ function dureeFenetreCode() {
   return (sec + 5) * 1000;
 }
 
+// Code page already open when the card is tapped: follow the new code's window if it is longer.
+function prolongerCompteCode() {
+  if (!codeTimer || !etatAccueil || !(etatAccueil.fenetreCodeSec > 20)) return;
+  const fenetre = dureeFenetreCode();
+  if (Date.now() + fenetre <= codeExpireA + 3000) return;
+  codeFenetreMs = fenetre;
+  codeExpireA = Date.now() + fenetre;
+}
+
 function actualiserCompteCode() {
   const reste = Math.max(0, codeExpireA - Date.now());
   const countdownEl = document.querySelector("#code-countdown");
@@ -870,8 +881,8 @@ function actualiserCompteCode() {
   }
   const progression = document.querySelector("#code-progress");
   const piste = document.querySelector(".code-progress-track");
-  if (progression) progression.style.width = `${Math.max(0, Math.min(100, (reste / dureeFenetreCode()) * 100))}%`;
-  if (piste) { piste.setAttribute("aria-valuemax", String(Math.round(dureeFenetreCode() / 1000))); piste.setAttribute("aria-valuenow", String(secondes)); }
+  if (progression) progression.style.width = `${Math.max(0, Math.min(100, (reste / codeFenetreMs) * 100))}%`;
+  if (piste) { piste.setAttribute("aria-valuemax", String(Math.round(codeFenetreMs / 1000))); piste.setAttribute("aria-valuenow", String(secondes)); }
   document.querySelector("#page-code").classList.toggle("code-expiring", secondes <= 60);
   if (reste <= 0) {
     afficherExpirationCode();
@@ -891,7 +902,7 @@ function reinitialiserSaisieCode() {
   codeInput.value = "";
   codeInput.disabled = false;
   const fenetreSec = Math.round(dureeFenetreCode() / 1000);
-  document.querySelector("#code-countdown").textContent = `00:${String(fenetreSec).padStart(2, "0")}`;
+  document.querySelector("#code-countdown").textContent = `${String(Math.floor(fenetreSec / 60)).padStart(2, "0")}:${String(fenetreSec % 60).padStart(2, "0")}`;
   document.querySelector("#code-progress").style.width = "100%";
   document.querySelector(".code-progress-track").setAttribute("aria-valuenow", String(fenetreSec));
   document.querySelector("#page-code").classList.remove("code-expiring");
@@ -1462,6 +1473,7 @@ livePollingTimer = setInterval(async () => {
   try {
     const donnees = await api("/etat");
     etatAccueil = donnees;
+    prolongerCompteCode();
     dernierContactEtat = Date.now();
     afficherEtatParking(donnees);
     if (dernieresDonneesSession) {

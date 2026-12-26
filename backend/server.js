@@ -1,10 +1,16 @@
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 const db = require('./db');
 const { buildDocs } = require('./docs');
+const { createSimulator } = require('./simulator');
+
+// Optional settings of this server (SIM_KEY, ADMIN_SEED_PASSWORD...). Never committed.
+const ENV_FILE = path.join(__dirname, '.env.server');
+if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // LAN by default; 127.0.0.1 behind nginx on the VPS
@@ -85,10 +91,10 @@ const otpCodes = new Map();      // code -> { uid, owner, expires, visitId }
 const phoneSessions = new Map(); // sessionId -> { uid, visitId, startedAt, place, receipt? }
 const loginFails = new Map();    // ip -> { count, until }
 const gen6 = () => String(Math.floor(100000 + Math.random() * 900000));
-function issueCode(uid, owner, visitId) {
+function issueCode(uid, owner, visitId, windowMs = APP_LOGIN_WINDOW_MS) {
   for (const [c, v] of otpCodes) if (v.uid === uid) otpCodes.delete(c);  // one code per card
   const code = gen6();
-  otpCodes.set(code, { uid, owner, issuedAt: Date.now(), expires: Date.now() + 120000, visitId, claimed: false });  // 2 min
+  otpCodes.set(code, { uid, owner, issuedAt: Date.now(), expires: Date.now() + Math.max(120000, windowMs), windowMs, visitId, claimed: false });
   return code;
 }
 // The app must log in while the gate is still waiting (the LCD counts down 20 s);
@@ -236,12 +242,16 @@ function requireAuth(req, res, next) {
   next();
 }
 
+const adminFails = new Map();   // ip -> { count, until }: 10 wrong passwords = 5 min lock
 app.post('/api/login', (req, res) => {
   const body = req.body || {};
   // ---- Mobile app: log in with the 6-digit code shown after a card tap ----
   if (body.code !== undefined) return mobileLogin(req, res);
   // ---- Admin (dashboard): username + password ----
   const { username, password } = body;
+  const ip = (req.ip || '').replace('::ffff:', '');
+  const fail = adminFails.get(ip) || { count: 0, until: 0 };
+  if (fail.until > Date.now()) return res.status(429).json({ ok: false, error: `Trop d'essais. Réessayez dans ${Math.ceil((fail.until - Date.now()) / 60000)} min.` });
   const user = username && db.getUser(String(username));
   let ok = false;
   if (user) {
@@ -250,7 +260,13 @@ app.post('/api/login', (req, res) => {
     const b = Buffer.from(user.hash, 'hex');
     ok = a.length === b.length && crypto.timingSafeEqual(a, b);
   }
-  if (!ok) return res.status(401).json({ ok: false, error: 'Identifiants invalides.' });
+  if (!ok) {
+    fail.count += 1;
+    if (fail.count >= 10) { fail.until = Date.now() + 5 * 60000; fail.count = 0; }
+    adminFails.set(ip, fail);
+    return res.status(401).json({ ok: false, error: 'Identifiants invalides.' });
+  }
+  adminFails.delete(ip);
   console.log(`[auth] login: ${user.username}`);
   res.json({ ok: true, token: issueToken(user.username), username: user.username });
 });
@@ -270,7 +286,7 @@ function mobileLogin(req, res) {
   const code = String(body6(req));
   const entry = otpCodes.get(code);
   if (!entry || entry.claimed) return rejected('code_invalide');   // unknown, or already used
-  if (entry.expires < now || now - entry.issuedAt > APP_LOGIN_WINDOW_MS) return rejected('code_expire');
+  if (entry.expires < now || now - entry.issuedAt > entry.windowMs) return rejected('code_expire');
   const card = db.getCard(entry.uid);
   if (!card) { otpCodes.delete(code); return res.status(404).json({ code: 'carte_introuvable', erreur: 'Carte introuvable.' }); }
   if (card.status === 'BLOCKED') { otpCodes.delete(code); return res.status(403).json({ code: 'carte_bloquee', erreur: 'Carte bloquée.' }); }
@@ -305,20 +321,27 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, startedAt: startedAt.toISOString(), now: nowIso() });
 });
 
-app.post('/api/ping', (req, res) => {
-  const { device = 'unknown', ip, rssi, uptimeMs, lcd, rfid, servo1, servo2 } = req.body || {};
+// Heartbeat of a gate (the real ESP32 or the virtual one in simulator.js).
+function applyPing({ device = 'unknown', ip, rssi, uptimeMs, lcd, rfid, servo1, servo2 }) {
   const flag = (v) => (v === 1 || v === true ? 1 : v === 0 || v === false ? 0 : null);
   Object.assign(hwStatus, { lcd: flag(lcd), rfid: flag(rfid), servo1: flag(servo1), servo2: flag(servo2), at: Date.now() });
   const at = nowIso();
-  const sourceIp = (req.ip || '').replace('::ffff:', '');
-  db.recordPing({ deviceId: String(device), ip: ip || sourceIp, rssi, uptimeMs, at, lcd });
-  console.log(`[ping] ${at}  device=${device}  ip=${ip || sourceIp}  rssi=${rssi}  uptime=${uptimeMs}ms  lcd=${lcd}`);
+  db.recordPing({ deviceId: String(device), ip, rssi, uptimeMs, at, lcd });
+  return at;
+}
+
+app.post('/api/ping', (req, res) => {
+  const body = req.body || {};
+  const ip = body.ip || (req.ip || '').replace('::ffff:', '');
+  const at = applyPing({ ...body, ip });
+  console.log(`[ping] ${at}  device=${body.device}  ip=${ip}  rssi=${body.rssi}  uptime=${body.uptimeMs}ms  lcd=${body.lcd}`);
   res.json({ ok: true, serverTime: at });
 });
 
 // Slot occupancy from the ESP32 (HC-SR04). No login — it's a device endpoint.
-app.post('/api/slots', (req, res) => {
-  const { slots, rain, water } = req.body || {};
+app.post('/api/slots', (req, res) => res.json(applySlots(req.body || {})));
+
+function applySlots({ slots, rain, water }) {
   const at = nowIso();
   lastSlotsAt = Date.now();
   if (typeof rain === 'boolean') {
@@ -351,8 +374,8 @@ app.post('/api/slots', (req, res) => {
     console.log(`[exit] gate picked up the app exit of ${ex.owner || '?'} -> exit barrier`);
     reply.exit = { durationSec: ex.durationSec, cost: ex.cost };
   }
-  res.json(reply);
-});
+  return reply;
+}
 
 // Card Inspector job for the ESP32 (it also gets it in its /api/slots reply).
 app.get('/api/inspect-poll', (req, res) => {
@@ -414,10 +437,15 @@ app.post('/api/card', (req, res) => {
    a device key comes in Task 6).
    ====================================================================== */
 app.post('/api/access', (req, res) => {
-  const { device = 'esp32', uid, type } = req.body || {};
+  const { device, uid, type } = req.body || {};
+  if (!normUid(uid)) return res.status(400).json({ ok: false, allow: false, error: 'uid invalide' });
+  res.json(decideAccess({ device, uid, type }));
+});
+
+// codeWindowMs = how long the phone may use the 6-digit code (default: the LCD countdown).
+function decideAccess({ device = 'esp32', uid, type, codeWindowMs = APP_LOGIN_WINDOW_MS }) {
   const norm = normUid(uid);
   const at = nowIso();
-  if (!norm) return res.status(400).json({ ok: false, allow: false, error: 'uid invalide' });
 
   db.recordCardRead({ uid: norm, type, deviceId: String(device), at });
 
@@ -426,7 +454,7 @@ app.post('/api/access', (req, res) => {
     db.addDenial({ uid: norm, owner: owner ?? null, reason, at });
     lastDecision = { message: reason, at };
     console.log(`[access] DENY  ${norm}  ${reason}`);
-    return res.json({ ok: true, allow: false, uid: norm, owner: owner ?? null, message: reason, reason: kind });
+    return { ok: true, allow: false, uid: norm, owner: owner ?? null, message: reason, reason: kind };
   };
 
   const card = db.getCard(norm);
@@ -439,8 +467,8 @@ app.post('/api/access', (req, res) => {
   if (open) {
     const { durationSec, cost, mode, message } = exitVisit(card, open, at, 'gate');
     barrierAt(Date.now(), 'exit');
-    return res.json({ ok: true, allow: true, uid: norm, owner: card.owner, action: 'EXIT',
-      durationSec, cost, price: cost, mode, message });
+    return { ok: true, allow: true, uid: norm, owner: card.owner, action: 'EXIT',
+      durationSec, cost, price: cost, mode, message };
   }
 
   // Entry only for a card the admin set up: a name AND a balance above 0.
@@ -453,14 +481,14 @@ app.post('/api/access', (req, res) => {
 
   // ENTRY: any ACTIVE card may enter; they pay on the way out by how long they stayed.
   const visitId = db.openVisit({ uid: norm, owner: card.owner, at });
-  const code = issueCode(norm, card.owner, visitId);   // 6-digit code shown on the LCD
-  // Not claimed -> the ESP32 opens the entry barrier when its 20 s window ends.
-  otpCodes.get(code).noappBarrier = barrierAt(Date.now() + 21000);
+  const code = issueCode(norm, card.owner, visitId, codeWindowMs);   // 6-digit code shown on the LCD
+  // Not claimed -> the entry barrier opens when the code window ends (20 s on the ESP32).
+  otpCodes.get(code).noappBarrier = barrierAt(Date.now() + codeWindowMs - 4000);
   const message = `Bienvenue ${card.owner || ''} — Code ${code}`.replace('  ', ' ');
   lastDecision = { message, at };
   console.log(`[access] ENTRY ${norm}  code=${code}`);
-  res.json({ ok: true, allow: true, uid: norm, owner: card.owner, action: 'ENTRY', code, message });
-});
+  return { ok: true, allow: true, uid: norm, owner: card.owner, action: 'ENTRY', code, message };
+}
 
 // Close a visit and bill it. The ONE exit path: a card tap at the gate (source
 // 'gate') and the app's "Quit parking" button (source 'app') both land here.
@@ -657,8 +685,14 @@ function etatPublic() {
     barriere: barrierOpen() ? 'ouverte' : 'fermee',
     capteurs: sensorsLive() ? 'ok' : 'attente',
     materiel: { enLigne: online, barriereOuverte: barrierOpen() },
-    fenetreCodeSec: APP_LOGIN_WINDOW_MS / 1000 - 5,             // the LCD countdown (20 s)
+    fenetreCodeSec: Math.round(codeWindowNow() / 1000) - 5,     // the LCD countdown (20 s; longer with the simulator)
   };
+}
+// Time left on the newest code still waiting for a phone; the normal window if there is none.
+function codeWindowNow() {
+  let left = 0;
+  for (const e of otpCodes.values()) if (!e.claimed) left = Math.max(left, e.issuedAt + e.windowMs - Date.now());
+  return Math.max(left, APP_LOGIN_WINDOW_MS);
 }
 function sensorsLive() { return lastSlotsAt != null && (Date.now() - lastSlotsAt) < SLOT_FRESH_MS; }
 
@@ -937,6 +971,17 @@ app.post('/api/cards/:uid/secrets/:sector/reveal', requireAuth, (req, res) => {
 /* ======================================================================
    Docs + frontend
    ====================================================================== */
+createSimulator({
+  db, nowIso, normUid, decideAccess, applyPing, applySlots,
+  onlineWindowMs: ONLINE_WINDOW_MS,
+  isAdmin: (req) => !!userFor(req),
+  clearSensors: () => { lastSlotsAt = null; },
+  forgetCard: (uid) => {          // its code and phone session (demo reset)
+    for (const [c, v] of otpCodes) if (v.uid === uid) { barrierCancel(v.noappBarrier); otpCodes.delete(c); }
+    for (const [id, x] of phoneSessions) if (x.uid === uid) phoneSessions.delete(id);
+  },
+}).mount(app);
+
 app.get('/api/docs', (req, res) => res.json(buildDocs(app)));
 app.use('/home', express.static(path.join(__dirname, '..', 'frontend'), { extensions: ['html'] }));
 // Mobile cardholder app (same backend) — the phone opens this after tapping the card.

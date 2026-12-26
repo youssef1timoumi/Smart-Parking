@@ -1,0 +1,775 @@
+{
+  "info": {
+    "name": "Smart Parking - démo (scan, téléphone, dashboard)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Joue la borne ESP32 sans le matériel. Commencer par « 1. SCANNER LA CARTE », puis taper le code dans l'app mobile."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://smartparking.reinersbot.space"
+    },
+    {
+      "key": "simKey",
+      "value": ""
+    },
+    {
+      "key": "adminUser",
+      "value": "reiner"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "code",
+      "value": ""
+    },
+    {
+      "key": "sessionId",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "A. Démo avec le vrai téléphone",
+      "item": [
+        {
+          "name": "0. Remettre la carte démo à zéro (20 DT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-sim-key",
+                "value": "{{simKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sim/reset"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1. SCANNER LA CARTE (donne le code)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-sim-key",
+                "value": "{{simKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sim/scan",
+            "description": "1er envoi = entrée et code à 6 chiffres (valable 2 min). 2e envoi = sortie facturée. Autre carte : { \"uid\": \"B2:4D:9F:0B\" }.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(d.action === 'ENTRY' ? 'CODE : ' + d.code : d.message, () => pm.expect(d.allow).to.eql(true));",
+                  "if (d.code) pm.collectionVariables.set('code', d.code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. La voiture se gare en place 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-sim-key",
+                "value": "{{simKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sim/slots",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"place1\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Il pleut",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-sim-key",
+                "value": "{{simKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sim/slots",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rain\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Il ne pleut plus",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-sim-key",
+                "value": "{{simKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sim/slots",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rain\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. La voiture quitte la place 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-sim-key",
+                "value": "{{simKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sim/slots",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"place1\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. SCANNER ENCORE (sortie, si pas déjà quitté sur le téléphone)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-sim-key",
+                "value": "{{simKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sim/scan",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "B. Même parcours sans téléphone",
+      "item": [
+        {
+          "name": "Remettre à zéro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-sim-key",
+                "value": "{{simKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sim/reset"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Scanner la carte",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-sim-key",
+                "value": "{{simKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sim/scan",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('entrée avec code', () => pm.expect(d.code).to.match(/^\\d{6}$/));",
+                  "pm.collectionVariables.set('code', d.code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Session - entrer le code (comme sur le téléphone)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/login",
+            "description": "Inutile si le code a été tapé sur le vrai téléphone : un code ne sert qu'une fois.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.collectionVariables.set('sessionId', d.sessionId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Session - choisir 1 h",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Session-Id",
+                "value": "{{sessionId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/session/plan",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"minutes\": 60\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Session - voir",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Session-Id",
+                "value": "{{sessionId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/session"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Session - recharger 10 DT (simulé)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Session-Id",
+                "value": "{{sessionId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/recharge",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montant\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Session - quitter le parking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Session-Id",
+                "value": "{{sessionId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sortie",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('la barrière de sortie s\\'ouvre', () => pm.expect(d.barriere).to.eql('ouverture'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "C. Ce que voit le dashboard",
+      "item": [
+        {
+          "name": "Dernière carte scannée",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('dernière carte : ' + d.cardReads[0].uid, () => pm.expect(d.cardReads[0].uid).to.eql('04:5A:C3:7E'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "État du parking",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/etat"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "État du simulateur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-sim-key",
+                "value": "{{simKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sim"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "D. Modifier la carte (mot de passe admin requis)",
+      "item": [
+        {
+          "name": "Connexion admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUser}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.collectionVariables.set('adminToken', d.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Changer le nom et le solde",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/cards/04:5A:C3:7E",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"owner\": \"Nouveau nom\",\n  \"balance\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Voir la carte",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/cards"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "E. Fin de démo",
+      "item": [
+        {
+          "name": "Remettre à zéro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-sim-key",
+                "value": "{{simKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sim/reset"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Arrêter le simulateur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-sim-key",
+                "value": "{{simKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sim/stop"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

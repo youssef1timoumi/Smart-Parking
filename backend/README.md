@@ -19,6 +19,11 @@ Le frontend de chaque entité est dans [`../frontend/`](../frontend/).
 | payment-service | 3005 | payment_db | Payment | `frontend/payments/` | Med Omar Selmi |
 | device-service | 3006 | device_db | Device | `frontend/devices/` | Youssef Timoumi |
 
+## Démo sans la borne ESP32
+
+`simulator.js` (ancien serveur) joue la borne depuis Postman : scan d'une carte, voitures, pluie. Clé `SIM_KEY` dans
+`backend/.env.server` (non commité). Mode d'emploi : [`../postman/README.md`](../postman/README.md).
+
 ## Démarrer (une commande)
 
 ```bash

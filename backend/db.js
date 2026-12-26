@@ -105,6 +105,7 @@ const insertCardRead = db.prepare(
 );
 const recentCardReads = db.prepare('SELECT * FROM card_reads ORDER BY id DESC LIMIT ?');
 const listDevices = db.prepare('SELECT * FROM devices ORDER BY last_seen DESC');
+const removeDeviceStmt = db.prepare('DELETE FROM devices WHERE device_id = ?');
 
 /* ---- cards (Task 3) ------------------------------------------------------ */
 const getCardStmt = db.prepare('SELECT * FROM cards WHERE uid = ?');
@@ -162,6 +163,7 @@ module.exports = {
     upsertPing.run(deviceId, ip ?? null, rssi ?? null, uptimeMs ?? null, at, lcdVal);
   },
   getDevices() { return listDevices.all(); },
+  removeDevice(deviceId) { removeDeviceStmt.run(deviceId); },
   recordCardRead({ uid, type, deviceId, at }) {
     insertCardRead.run(uid, type ?? null, deviceId ?? null, at);
   },

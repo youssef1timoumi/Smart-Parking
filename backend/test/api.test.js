@@ -13,6 +13,7 @@ const path = require('node:path');
 const PORT = 3999;
 const BASE = `http://127.0.0.1:${PORT}`;
 const ADMIN_PASSWORD = 'test-password';
+const SIM_KEY = 'test-sim-key';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'smart-parking-test-'));
 let server;
 let token;
@@ -32,7 +33,7 @@ async function api(method, route, body, auth) {
 before(async () => {
   server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1',
-      DB_PATH: path.join(tmp, 'test.db'), ADMIN_SEED_PASSWORD: ADMIN_PASSWORD },
+      DB_PATH: path.join(tmp, 'test.db'), ADMIN_SEED_PASSWORD: ADMIN_PASSWORD, SIM_KEY },
     stdio: 'ignore',
   });
   for (let i = 0; i < 50; i++) {            // wait up to 5 s for the server
@@ -130,4 +131,75 @@ test('a blocked card is refused', async () => {
   assert.equal(b.body.card.status, 'BLOCKED');
   const r = await api('POST', '/api/access', { device: 'esp32-test', uid: '0B:69:AC:8E' });
   assert.equal(r.body.allow, false);
+});
+
+/* ---- virtual gate (simulator.js) ---------------------------------------- */
+const SIM = { 'x-sim-key': SIM_KEY };
+async function call(method, route, body, headers = {}) {
+  const res = await fetch(BASE + route, { method, headers: { 'Content-Type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined });
+  return { status: res.status, body: await res.json() };
+}
+
+test('the virtual gate needs its key or an admin login', async () => {
+  assert.equal((await call('POST', '/api/sim/scan')).status, 401);
+  assert.equal((await call('POST', '/api/sim/scan', {}, { 'x-sim-key': 'wrong' })).status, 401);
+  assert.equal((await api('GET', '/api/sim', null, token)).status, 200);
+});
+
+test('it stays off while the real ESP32 is online', async () => {
+  await api('POST', '/api/ping', { device: 'esp32-test', rssi: -60, uptimeMs: 1000 });
+  assert.equal((await call('POST', '/api/sim/slots', { place1: true }, SIM)).status, 409);
+  await new Promise((r) => setTimeout(r, 15500));          // the real gate goes offline
+});
+
+test('scan -> code -> phone session -> plan -> parked -> quit, seen by the dashboard', async () => {
+  await call('POST', '/api/sim/reset', null, SIM);
+  const scan = (await call('POST', '/api/sim/scan', {}, SIM)).body;
+  assert.equal(scan.action, 'ENTRY');
+  assert.match(scan.code, /^\d{6}$/);
+  assert.equal(scan.codeValideSec, 120);
+
+  const status = (await api('GET', '/api/status')).body;
+  assert.equal(status.cardReads[0].uid, scan.uid, 'last scanned card on the dashboard');
+  assert.ok(status.devices.some((d) => d.device_id === 'simulateur' && d.online));
+  const etat = (await api('GET', '/api/etat')).body;
+  assert.equal(etat.capteurs, 'ok');
+  assert.ok(etat.fenetreCodeSec > 100, 'the phone countdown follows the longer window');
+
+  const login = await api('POST', '/api/login', { code: scan.code });
+  assert.equal(login.status, 200);
+  assert.equal(login.body.solde, 20);
+  const sid = { 'X-Session-Id': login.body.sessionId };
+  assert.equal((await call('POST', '/api/session/plan', { minutes: 60 }, sid)).status, 200);
+  await call('POST', '/api/sim/slots', { place1: true }, SIM);
+  assert.equal((await api('GET', '/api/state')).body.slots[0].occupied, true);
+
+  const out = await call('POST', '/api/sortie', {}, sid);
+  assert.equal(out.status, 200);
+  assert.equal(out.body.barriere, 'ouverture');
+  await new Promise((r) => setTimeout(r, 2300));            // next slot report picks the exit up
+  assert.equal((await api('GET', '/api/state')).body.barrierExit, true);
+  assert.equal((await call('GET', '/api/session', null, sid)).status, 410);
+});
+
+test('admin edits show on the next scan, second tap = exit', async () => {
+  await call('POST', '/api/sim/reset', null, SIM);
+  await api('POST', '/api/cards/04:5A:C3:7E', { owner: 'Nom Modifié', balance: 33 }, token);
+  const scan = (await call('POST', '/api/sim/scan', {}, SIM)).body;
+  assert.equal(scan.owner, 'Nom Modifié');
+  assert.equal((await api('POST', '/api/login', { code: scan.code })).body.solde, 33);
+  assert.equal((await call('POST', '/api/sim/scan', {}, SIM)).body.action, 'EXIT');
+});
+
+test('stop removes the fake device', async () => {
+  assert.equal((await call('POST', '/api/sim/stop', null, SIM)).body.running, false);
+  const status = (await api('GET', '/api/status')).body;
+  assert.ok(!status.devices.some((d) => d.device_id === 'simulateur'));
+  assert.equal((await api('GET', '/api/state')).body.sensorsLive, false);
+});
+
+test('10 wrong admin passwords lock the login', async () => {
+  let r;
+  for (let i = 0; i < 11; i++) r = await api('POST', '/api/login', { username: 'reiner', password: 'nope' });
+  assert.equal(r.status, 429);
 });

@@ -1,0 +1,1234 @@
+{
+  "info": {
+    "name": "Smart Parking - API en ligne",
+    "description": "Tests de l'API en ligne : https://smartparking.reinersbot.space (dashboard, borne ESP32, app mobile).\nImporter ce fichier dans Postman puis Run collection (les requêtes s'enchaînent dans l'ordre).\n\nreadOnly = true (par défaut) : seules les requêtes GET partent, rien n'est modifié.\nTest complet : mettre readOnly à false ET legacyPassword (mot de passe admin, demandé au propriétaire).\nAttention : le test complet crée une carte de test (bloquée à la fin) et l'ENTRÉE ouvre la vraie barrière si la borne est en ligne.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "legacy",
+      "value": "https://smartparking.reinersbot.space"
+    },
+    {
+      "key": "readOnly",
+      "value": "true"
+    },
+    {
+      "key": "legacyUser",
+      "value": "reiner"
+    },
+    {
+      "key": "legacyPassword",
+      "value": ""
+    },
+    {
+      "key": "legacyToken",
+      "value": ""
+    },
+    {
+      "key": "legacyUid",
+      "value": ""
+    },
+    {
+      "key": "legacyOwner",
+      "value": ""
+    },
+    {
+      "key": "gateCode",
+      "value": ""
+    },
+    {
+      "key": "sessionId",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// readOnly = true : seules les lectures publiques partent (GET sans connexion).",
+          "// Les autres requêtes sont détournées vers une adresse .invalid (qui n'existe jamais) : le serveur n'est pas contacté",
+          "// et Postman affiche 'Could not send request ... bloque-readonly-true-...invalid'.",
+          "const ro = String(pm.variables.get('readOnly')) === 'true';",
+          "const needsLogin = (pm.request.auth && pm.request.auth.type === 'bearer') || pm.request.headers.has('x-session-id')",
+          "  || /gate-status|gate-session/.test(pm.request.url.getPath());",
+          "if (ro && (pm.request.method !== 'GET' || needsLogin)) {",
+          "  pm.variables.set('blocked', 'true');",
+          "  console.warn('BLOQUÉ (readOnly = true) : ' + pm.info.requestName + '. Pour la lancer : variables de la collection, readOnly = false et legacyPassword = mot de passe admin, puis Run collection.');",
+          "  pm.request.url = 'http://bloque-readonly-true-mettre-readonly-false-dans-les-variables.invalid/';",
+          "} else { pm.variables.set('blocked', 'false'); }"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Public",
+      "item": [
+        {
+          "name": "GET /api/health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/health",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/etat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/etat",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/status",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/state",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/state",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/cards",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/cards",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/stays",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/stays",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/gate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/gate",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/gate/cards",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/gate/cards",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/inspect",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/inspect",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/docs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/docs",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Admin (dashboard)",
+      "item": [
+        {
+          "name": "POST /api/login (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "  pm.collectionVariables.set('legacyToken', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{legacyUser}}\",\n  \"password\": \"{{legacyPassword}}\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "POST /api/login (mauvais mot de passe) -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{legacyUser}}\",\n  \"password\": \"wrong\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{legacyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/cards (créer, solde 20)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const h = Date.now().toString(16).slice(-8).toUpperCase().padStart(8, '0');",
+                  "pm.collectionVariables.set('legacyUid', h.match(/../g).join(':'));",
+                  "pm.collectionVariables.set('legacyOwner', 'Postman ' + h);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "  pm.test('ok', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/cards",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uid\": \"{{legacyUid}}\",\n  \"owner\": \"{{legacyOwner}}\",\n  \"balance\": 20\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{legacyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/cards/:uid (modifier)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "  pm.test('ok', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/cards/{{legacyUid}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"owner\": \"{{legacyOwner}}\",\n  \"balance\": 20,\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{legacyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/cards/:uid/recharge",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "  pm.test('ok', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/cards/{{legacyUid}}/recharge",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{legacyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /api/cards/:uid/secrets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/cards/{{legacyUid}}/secrets",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{legacyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/inspect/arm (annuler)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/inspect/arm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cancel\": true\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{legacyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/cards sans jeton -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/cards",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uid\": \"11:22:33:44\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. ESP32 (borne)",
+      "item": [
+        {
+          "name": "POST /api/ping",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/ping",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device\": \"postman\",\n  \"ip\": \"192.168.1.60\",\n  \"rssi\": -55,\n  \"uptimeMs\": 1000,\n  \"lcd\": 1,\n  \"rfid\": 1,\n  \"servo1\": 1,\n  \"servo2\": 1\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "POST /api/slots",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/slots",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slots\": [\n    {\n      \"id\": 1,\n      \"occupied\": false\n    },\n    {\n      \"id\": 2,\n      \"occupied\": false\n    }\n  ],\n  \"rain\": false,\n  \"water\": 0\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "POST /api/card (lecture brute)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/card",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device\": \"postman\",\n  \"uid\": \"{{legacyUid}}\",\n  \"type\": \"MIFARE 1K\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/inspect-poll",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/inspect-poll",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "POST /api/access carte inconnue -> refus",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "  pm.test('refusé', () => pm.expect(pm.response.json().allow).to.eql(false));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/access",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device\": \"postman\",\n  \"uid\": \"DE:AD:BE:EF\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "POST /api/access ENTRÉE (donne le code à 6 chiffres)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "  const d = pm.response.json();",
+                  "  pm.test('ENTRY', () => pm.expect(d.action).to.eql('ENTRY'));",
+                  "  pm.collectionVariables.set('gateCode', d.code);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/access",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device\": \"postman\",\n  \"uid\": \"{{legacyUid}}\",\n  \"type\": \"MIFARE 1K\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/gate-status?code=",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "  pm.test('code trouvé', () => pm.expect(pm.response.json().found).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/gate-status?code={{gateCode}}",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. App mobile (code de la borne)",
+      "item": [
+        {
+          "name": "POST /api/login (code)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "  pm.collectionVariables.set('sessionId', pm.response.json().sessionId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{gateCode}}\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-session-id",
+                "value": "{{sessionId}}"
+              }
+            ],
+            "url": "{{legacy}}/api/session",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "POST /api/session/plan (30 min)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-session-id",
+                "value": "{{sessionId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/session/plan",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"minutes\": 30\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "POST /api/recharge (5 DT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-session-id",
+                "value": "{{sessionId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/recharge",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montant\": 5\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/gate-session?code=",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200 or 404', () => pm.expect(pm.response.code).to.be.oneOf([200,404]));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/gate-session?code={{gateCode}}",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "POST /api/sortie (quitter, facturé)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "  pm.test('prix', () => pm.expect(pm.response.json()).to.have.property('prix'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-session-id",
+                "value": "{{sessionId}}"
+              }
+            ],
+            "url": "{{legacy}}/api/sortie",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /api/session après sortie -> 410",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 410', () => pm.response.to.have.status(410));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-session-id",
+                "value": "{{sessionId}}"
+              }
+            ],
+            "url": "{{legacy}}/api/session",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "POST /api/gate/claim (code inconnu) -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{legacy}}/api/gate/claim",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"000000\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Fin",
+      "item": [
+        {
+          "name": "POST /api/cards/:uid/block",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "  pm.test('ok', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{legacy}}/api/cards/{{legacyUid}}/block",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{legacyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{legacy}}/api/logout",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{legacyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /api/me après logout -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('blocked') === 'true') { pm.test('BLOQUÉ (readOnly = true) : non envoyée', () => {}); } else {",
+                  "  pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{legacy}}/api/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{legacyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 // When you add a route in server.js, add an entry here. Routes missing from this list
 // are flagged as "undocumented" on the /home/docs page automatically.
 
-const BASE_URL = 'https://smartreiner.duckdns.org';
+const BASE_URL = 'https://smartparking.reinersbot.space';
 
 const intro = {
   en: 'Smart Parking backend: Express + SQLite, the single source of truth. The card holds only its '
@@ -20,6 +20,43 @@ const intro = {
 };
 
 const endpoints = [
+  {
+    method: 'GET',
+    path: '/api/sim',
+    caller: { en: 'Postman (header x-sim-key)', fr: 'Postman (en-tête x-sim-key)' },
+    summary: { en: 'Virtual gate: running or not, sensors, demo card.', fr: 'Borne virtuelle : active ou non, capteurs, carte de démo.' },
+    response: { ok: true, running: true, device: 'simulateur', place1: false, place2: false, rain: false },
+  },
+  {
+    method: 'POST',
+    path: '/api/sim/scan',
+    caller: { en: 'Postman (header x-sim-key)', fr: 'Postman (en-tête x-sim-key)' },
+    summary: { en: 'Taps a card at the virtual gate (default: the demo card). 1st call = entry + 6-digit code for the phone (2 min), 2nd call = billed exit.', fr: 'Passe une carte sur la borne virtuelle (par défaut la carte de démo). 1er appel = entrée + code à 6 chiffres pour le téléphone (2 min), 2e appel = sortie facturée.' },
+    body: { uid: '04:5A:C3:7E' },
+    response: { ok: true, allow: true, uid: '04:5A:C3:7E', owner: 'Carte Démo', action: 'ENTRY', code: '482913', codeValideSec: 120 },
+  },
+  {
+    method: 'POST',
+    path: '/api/sim/slots',
+    caller: { en: 'Postman (header x-sim-key)', fr: 'Postman (en-tête x-sim-key)' },
+    summary: { en: 'Sets the virtual sensors: cars on the two places, rain.', fr: 'Règle les capteurs virtuels : voitures sur les deux places, pluie.' },
+    body: { place1: true, place2: false, rain: false },
+    response: { ok: true, running: true, place1: true, place2: false, rain: false },
+  },
+  {
+    method: 'POST',
+    path: '/api/sim/reset',
+    caller: { en: 'Postman (header x-sim-key)', fr: 'Postman (en-tête x-sim-key)' },
+    summary: { en: 'Demo card back to 20 DT, ACTIVE, not parked.', fr: 'Remet la carte de démo à 20 DT, ACTIVE, non garée.' },
+    response: { ok: true, demoCard: { uid: '04:5A:C3:7E', balance: 20 } },
+  },
+  {
+    method: 'POST',
+    path: '/api/sim/stop',
+    caller: { en: 'Postman (header x-sim-key)', fr: 'Postman (en-tête x-sim-key)' },
+    summary: { en: 'Turns the virtual gate off.', fr: 'Éteint la borne virtuelle.' },
+    response: { ok: true, running: false },
+  },
   {
     method: 'GET',
     path: '/api/health',
