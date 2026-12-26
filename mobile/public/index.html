@@ -3,12 +3,44 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#111317">
+    <meta name="theme-color" content="#0a0c10">
     <title>Smart Parking</title>
     <link rel="stylesheet" href="style.css">
     <script src="app.js" defer></script>
   </head>
   <body>
+  <!-- Icon sprite (stroke icons, 24x24, currentColor). Used as <svg class="icon"><use href="#i-name"/></svg> -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <defs>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5.5h4v5.5"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 16.8v.2"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.8 2.8 19.5h18.4L12 3.8Z"/><path d="M12 10v4.2"/><path d="M12 17v.2"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+      <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 15.5a4.5 4.5 0 1 1 1.3-8.8A5.5 5.5 0 0 1 18.8 9 3.3 3.3 0 0 1 17.5 15.5H7Z"/><path d="M8.5 18.5 7.5 21M12.5 18.5l-1 2.5M16.5 18.5l-1 2.5"/></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M7 15h3"/></symbol>
+      <symbol id="i-contactless" viewBox="0 0 24 24"><path d="M8.5 8.5a5 5 0 0 1 0 7"/><path d="M12 6a8.5 8.5 0 0 1 0 12"/><path d="M15.5 3.5a12 12 0 0 1 0 17"/></symbol>
+      <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.8a10 10 0 0 1 4.2-2.5M19 12.8a10 10 0 0 0-2.6-1.9"/><path d="M2 9.2a15 15 0 0 1 4.3-2.8M22 9.2A15 15 0 0 0 11 5.1"/><path d="M12 20v.2"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6l-7-3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
+      <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16.5V12l1.8-4.6A2 2 0 0 1 8.7 6h6.6a2 2 0 0 1 1.9 1.4L19 12v4.5"/><path d="M3.5 16.5h17"/><path d="M5 12h14"/><path d="M6 16.5v2M18 16.5v2"/><circle cx="8" cy="14.2" r=".4"/><circle cx="16" cy="14.2" r=".4"/></symbol>
+      <symbol id="i-parking" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M9.5 16.5v-9h3.2a2.8 2.8 0 0 1 0 5.6H9.5"/></symbol>
+      <symbol id="i-umbrella" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 18 0H3Z"/><path d="M12 12v6.5a2 2 0 0 1-4 0"/><path d="M12 3v.5"/></symbol>
+      <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.3V4.5a1 1 0 0 1 1-1h7.8L20.5 11.7a1.4 1.4 0 0 1 0 2l-6.8 6.8a1.4 1.4 0 0 1-2 0Z"/><circle cx="8" cy="8" r="1.3"/></symbol>
+      <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.4-1.6L13.2 21 12 20.2 10.8 21l-2.4-1.6L6 21V3Z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+      <symbol id="i-exit" viewBox="0 0 24 24"><path d="M14 4h4.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16.5 5.5 12 10 7.5"/><path d="M5.5 12H15"/></symbol>
+      <symbol id="i-signal" viewBox="0 0 24 24"><path d="M5 18.5v-3M9.7 18.5v-6M14.3 18.5V9M19 18.5v-12"/></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5V18a1.5 1.5 0 0 0 1.5 1.5h14V9H5.5A1.5 1.5 0 0 1 4 7.5Zm0 0A1.5 1.5 0 0 1 5.5 6H17V9"/><circle cx="16" cy="14.2" r="1"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2"/></symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    </defs>
+  </svg>
+
   <!-- SPLASH D'OUVERTURE -->
   <div id="splash" class="splash-overlay hidden" role="dialog" aria-label="Bienvenue">
     <div class="splash-content">
@@ -48,7 +80,7 @@
       <div class="page-wrap">
         <section class="page page-active" id="page-home" aria-labelledby="home-title">
           <div class="rain-alert-banner card" id="home-rain-banner" hidden>
-            <span class="rain-banner-icon" aria-hidden="true">🌧️</span>
+            <span class="rain-banner-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-rain"/></svg></span>
             <span class="rain-banner-text" id="home-rain-banner-text" data-i18n="rainBannerText">Pluie : seule la place couverte est ouverte</span>
           </div>
           <div class="welcome-banner">
@@ -74,7 +106,7 @@
                 <span class="eyebrow" data-i18n="liveEyebrow">EN TEMPS RÉEL</span>
                 <div class="heading-with-badge">
                   <h2 id="live-title" data-i18n="parkingState">État du parking</h2>
-                  <span class="live-iot-badge"><span class="live-iot-dot"></span>Live IoT</span>
+                  
                 </div>
               </div>
               <span class="live-pill"><span></span><span data-i18n="live">En direct</span></span>
@@ -93,7 +125,7 @@
                   <span id="badge-barrier-text">Barrière : Fermée</span>
                 </span>
                 <span class="plan-badge" id="badge-rain">
-                  <span class="plan-badge-icon" id="badge-rain-icon">☀️</span>
+                  <span class="plan-badge-icon" id="badge-rain-icon"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></span>
                   <span id="badge-rain-text">Temps sec</span>
                 </span>
               </div>
@@ -222,7 +254,7 @@
                 <div class="spot-card-inner">
                   <div class="spot-card-left">
                     <div class="spot-header-row">
-                      <span class="spot-type-tag shelter-tag" data-i18n="covered">Couverte</span>
+                      <span class="spot-type-tag shelter-tag"><svg class="icon" aria-hidden="true"><use href="#i-umbrella"/></svg><span data-i18n="covered">Couverte</span></span>
                       <h3 class="spot-card-title" data-i18n="placeOne">Place 1</h3>
                     </div>
                     <div class="spot-telemetry-row">
@@ -241,7 +273,7 @@
                 <div class="spot-card-inner">
                   <div class="spot-card-left">
                     <div class="spot-header-row">
-                      <span class="spot-type-tag openair-tag" data-i18n="openAir">Extérieure</span>
+                      <span class="spot-type-tag openair-tag"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span data-i18n="openAir">Extérieure</span></span>
                       <h3 class="spot-card-title" data-i18n="placeTwo">Place 2</h3>
                     </div>
                     <div class="spot-telemetry-row">
@@ -269,7 +301,7 @@
               <div class="home-tile tile-weather" id="home-weather-tile">
                 <div class="tile-weather-top">
                   <span class="tile-header-label" data-i18n="rain">Environnement</span>
-                  <span class="tile-weather-icon" id="home-weather-icon">☀️</span>
+                  <span class="tile-weather-icon" id="home-weather-icon"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></span>
                 </div>
                 <strong class="tile-number weather-main-text" id="home-rain">Temps sec</strong>
                 <span class="tile-footer-note" id="home-rain-sub">Conditions : Temps sec / Opérationnel</span>
@@ -279,7 +311,7 @@
             <!-- Bloc Tarifs avec deux lignes et badge -X% calculé -->
             <div class="home-rates-block card" id="home-rates-block">
               <div class="rates-block-header">
-                <span class="rates-block-title" data-i18n="ratesBlockTitle">Tarifs</span>
+                <span class="rates-block-title"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg><span data-i18n="ratesBlockTitle">Tarifs</span></span>
                 <span class="rates-discount-badge" id="rates-discount-badge" hidden>
                   <span id="rates-discount-value"></span> <span data-i18n="withAppLabel">avec l'application</span>
                 </span>
@@ -300,12 +332,12 @@
               </div>
               <p class="rates-demo-note" data-tarif="demo" hidden></p>
             </div>
-            <button class="button button-primary button-full sticky-cta" id="have-code" type="button" data-i18n="haveCode">J'ai mon code →</button>
+            <button class="button button-primary button-full sticky-cta" id="have-code" type="button"><span data-i18n="haveCode">J'ai mon code</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
           </section>
 
           <section class="section-block how-preview">
             <div class="section-heading"><div><span class="eyebrow" data-i18n="simple">SIMPLE & RAPIDE</span><h2 data-i18n="howTitle">Comment ça marche</h2></div></div>
-            <button class="text-link" type="button" data-page-link="help"><span data-i18n="seeSteps">Voir les étapes</span></button>
+            <button class="text-link" type="button" data-page-link="help"><span data-i18n="seeSteps">Voir les étapes</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
           </section>
         </section>
 
@@ -317,7 +349,7 @@
             <article class="card step-card" id="step-1" data-step="active">
               <div class="step-indicator">
                 <span class="step-number">01</span>
-                <span class="step-check" aria-hidden="true">✓</span>
+                <span class="step-check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
               </div>
               <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 5h16v22H8zM12 10h8M12 15h8M12 20h5"/></svg></span>
               <div><h2 data-i18n="step1Title">Présentez votre carte</h2><p data-i18n="step1Text">Approchez votre carte du lecteur à l'entrée.</p></div>
@@ -325,7 +357,7 @@
             <article class="card step-card" id="step-2" data-step="pending">
               <div class="step-indicator">
                 <span class="step-number">02</span>
-                <span class="step-check" aria-hidden="true">✓</span>
+                <span class="step-check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
               </div>
               <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><path d="M16 9v7l5 3"/></svg></span>
               <div><h2 data-i18n="step2Title">Saisissez votre code</h2><p data-i18n="step2Text">Entrez le code à six chiffres affiché sur l'écran de la barrière avant la fin du compte à rebours (20 s).</p></div>
@@ -333,7 +365,7 @@
             <article class="card step-card" id="step-3" data-step="pending">
               <div class="step-indicator">
                 <span class="step-number">03</span>
-                <span class="step-check" aria-hidden="true">✓</span>
+                <span class="step-check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
               </div>
               <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 25h22M8 25V12l8-5 8 5v13M12 25v-8h8v8"/></svg></span>
               <div>
@@ -348,13 +380,13 @@
             <article class="card step-card" id="step-4" data-step="pending">
               <div class="step-indicator">
                 <span class="step-number">04</span>
-                <span class="step-check" aria-hidden="true">✓</span>
+                <span class="step-check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
               </div>
               <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 16h18M18 9l7 7-7 7"/></svg></span>
               <div><h2 data-i18n="step4Title">Terminez votre session</h2><p data-i18n="step4Text">Repassez votre carte à la sortie : la barrière s'ouvre et votre reçu s'affiche ici.</p></div>
             </article>
           </div>
-          <button class="button button-secondary button-full" type="button" data-page-link="rates" data-i18n="viewRules">Consulter les tarifs et règles</button>
+          <button class="button button-secondary button-full" type="button" data-page-link="rates"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg><span data-i18n="viewRules">Consulter les tarifs et règles</span></button>
         </section>
 
         <section class="page" id="page-rates" aria-labelledby="rates-title" hidden>
@@ -380,14 +412,14 @@
             <p class="rates-demo-note" data-tarif="demo" hidden></p>
           </div>
           <div class="card rules-card">
-            <article><span class="rule-icon" aria-hidden="true">01</span><div><h2 data-i18n="oneCardTitle">Une carte par personne</h2><p data-i18n="oneCardText">Chaque conducteur utilise sa propre carte pour accéder au parking.</p></div></article>
-            <article><span class="rule-icon" aria-hidden="true">!</span><div><h2 data-i18n="lostCardTitle">Carte perdue ?</h2><p data-i18n="lostCardText">Contactez le gérant sur place pour bloquer la carte et protéger votre solde.</p></div></article>
+            <article><span class="rule-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span><div><h2 data-i18n="oneCardTitle">Une carte par personne</h2><p data-i18n="oneCardText">Chaque conducteur utilise sa propre carte pour accéder au parking.</p></div></article>
+            <article><span class="rule-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span><div><h2 data-i18n="lostCardTitle">Carte perdue ?</h2><p data-i18n="lostCardText">Contactez le gérant sur place pour bloquer la carte et protéger votre solde.</p></div></article>
           </div>
           <button class="button button-primary button-full" type="button" data-page-link="home" data-i18n="backHome">Retour à l'accueil</button>
         </section>
 
         <section class="page" id="page-code" aria-labelledby="code-title" hidden>
-          <button class="back-button" id="cancel-code" type="button" data-i18n="cancelCode">Annuler</button>
+          <button class="back-button" id="cancel-code" type="button"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg><span data-i18n="cancelCode">Annuler</span></button>
           <span class="eyebrow" data-i18n="secureAccess">ACCÈS SÉCURISÉ</span>
           <h1 id="code-title" data-i18n="enterCode">Entrez votre code</h1>
           <p class="intro" data-i18n="codeIntro">Saisissez les six chiffres affichés sur l'écran du parking.</p>
@@ -407,7 +439,7 @@
           <button class="text-link center-link" type="button" data-page-link="help" data-i18n="needHelp">Besoin d'aide ?</button>
           <div class="code-expiry-modal" id="code-expiry-modal" role="alertdialog" aria-modal="true" aria-labelledby="code-expiry-title" aria-describedby="code-expiry-message" hidden>
             <div class="code-expiry-dialog">
-              <span class="code-expiry-icon" aria-hidden="true">!</span>
+              <span class="code-expiry-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
               <h2 id="code-expiry-title" data-i18n="codeExpiredTitle">Temps écoulé</h2>
               <p id="code-expiry-message" data-i18n="codeExpiredMessage">Le temps de saisie est écoulé. Veuillez repasser votre carte sur le lecteur du parking.</p>
               <button class="button button-primary button-full" id="code-expiry-home" type="button" data-i18n="returnHome">Retour à l'accueil</button>
@@ -457,7 +489,7 @@
               <p class="rates-demo-note" data-tarif="demo" hidden></p>
             </div>
             <p class="message error-message" id="plan-error" role="alert" hidden></p>
-            <button class="button button-primary button-full" id="plan-button" type="submit" data-i18n="planConfirm">Valider →</button>
+            <button class="button button-primary button-full" id="plan-button" type="submit"><span data-i18n="planConfirm">Valider</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
           </form>
         </section>
 
@@ -483,7 +515,7 @@
                 <span id="sbadge-barrier-text">Barrière : Fermée</span>
               </span>
               <span class="plan-badge" id="sbadge-rain">
-                <span class="plan-badge-icon" id="sbadge-rain-icon">☀️</span>
+                <span class="plan-badge-icon" id="sbadge-rain-icon"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></span>
                 <span id="sbadge-rain-text">Temps sec</span>
               </span>
             </div>
@@ -583,21 +615,21 @@
             <div class="session-sheet-stats"><div><small id="time-remaining-label" data-i18n="remainingTime">Temps restant estimé</small><strong id="time-remaining">—</strong></div><div class="sheet-balance"><small data-i18n="estimatedBalance">Solde estimé</small><strong id="session-balance">—</strong></div></div>
             <div class="progress-label"><span data-i18n="creditRemaining">Crédit restant</span><span id="balance-percent">100%</span></div>
             <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="balance-progress"></span></div>
-            <button class="sheet-recharge" id="open-recharge" type="button" data-i18n="recharge">＋ Recharger mon solde</button>
+            <button class="sheet-recharge" id="open-recharge" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="recharge">Recharger mon solde</span></button>
           </section>
           <div class="exit-instruction-card card" id="exit-instruction-banner">
-            <span class="exit-card-icon" aria-hidden="true">💳</span>
+            <span class="exit-card-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-contactless"/></svg></span>
             <span class="exit-instruction-text" data-i18n="exitInstruction">Pour sortir, tapez votre carte sur le lecteur</span>
           </div>
-          <button class="button button-primary button-full quit-button" id="quit-parking" type="button" data-i18n="quitParking">Quitter le parking</button>
+          <button class="button button-danger button-full quit-button" id="quit-parking" type="button" data-i18n="quitParking">Quitter le parking</button>
           <p class="message error-message" id="session-error" role="alert" hidden></p>
         </section>
 
         <section class="page" id="page-recharge" aria-labelledby="recharge-title" hidden>
-          <button class="back-button" id="back-to-session" type="button"><span aria-hidden="true">←</span><span data-i18n="back">Retour</span></button>
+          <button class="back-button" id="back-to-session" type="button"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span data-i18n="back">Retour</span></button>
           <span class="eyebrow" data-i18n="credit">CRÉDIT PARKING</span><h1 id="recharge-title" data-i18n="rechargeTitle">Recharger mon solde</h1><p class="intro" data-i18n="rechargeIntro">Choisissez le montant à ajouter à votre crédit.</p>
           <div class="card recharge-balance-card">
-            <span class="recharge-summary-label" data-i18n="currentBalance">Solde actuel estimé</span>
+            <span class="recharge-summary-label"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg><span data-i18n="currentBalance">Solde actuel estimé</span></span>
             <strong id="recharge-current-balance">—</strong>
           </div>
           <form id="recharge-form">
@@ -611,36 +643,36 @@
               <div class="recharge-summary-row"><span data-i18n="rechargeAmount">Montant à ajouter</span><strong id="recharge-amount-preview">10,00 DT</strong></div>
               <div class="recharge-summary-row recharge-summary-total"><span data-i18n="newBalance">Nouveau solde estimé</span><strong id="recharge-new-balance">—</strong></div>
             </div>
-            <p class="recharge-simulation-note" data-i18n="paymentSimulation">Simulation de paiement : aucun paiement réel n'est effectué.</p>
+            <p class="recharge-simulation-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="paymentSimulation">Simulation de paiement : aucun paiement réel n'est effectué.</span></p>
             <p class="message error-message" id="recharge-error" role="alert" hidden></p>
             <button class="button button-primary button-full" id="pay-button" type="submit"><span data-i18n="confirmRecharge">Confirmer la recharge</span><span id="selected-amount">10 DT</span></button>
           </form>
         </section>
 
         <section class="page" id="page-finish" aria-labelledby="finish-title" hidden>
-          <div class="finish-mark" aria-hidden="true">✓</div><span class="eyebrow" data-i18n="sessionComplete">SESSION TERMINÉE</span><h1 id="finish-title"><span data-i18n="thankYou">Merci</span> <span id="finish-name"></span></h1><p class="intro" data-i18n="finishIntro">Voici le récapitulatif de votre stationnement.</p>
-          <div class="card receipt-card"><div class="receipt-heading"><span data-i18n="receipt">REÇU DE STATIONNEMENT</span><strong id="receipt-date">—</strong></div><div class="receipt-row"><span data-i18n="assignedPlaceLabel">Place</span><strong id="finish-place">—</strong></div><div class="receipt-row"><span data-i18n="entryDate">Date d'entrée</span><strong id="finish-entry-date">—</strong></div><div class="receipt-row"><span data-i18n="exitDate">Date de sortie</span><strong id="finish-exit-date">—</strong></div><div class="receipt-row"><span data-i18n="planReceipt">Formule</span><strong id="finish-plan">—</strong></div><div class="receipt-row"><span data-i18n="duration">Durée</span><strong id="finish-duration">—</strong></div><div class="receipt-row"><span data-i18n="priceDebited">Prix débité</span><strong id="finish-price">—</strong></div><div class="receipt-divider"></div><div class="receipt-row receipt-total"><span data-i18n="finalBalance">Solde final</span><strong id="finish-balance">—</strong></div></div>
+          <div class="finish-mark" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></div><span class="eyebrow" data-i18n="sessionComplete">SESSION TERMINÉE</span><h1 id="finish-title"><span data-i18n="thankYou">Merci</span> <span id="finish-name"></span></h1><p class="intro" data-i18n="finishIntro">Voici le récapitulatif de votre stationnement.</p>
+          <div class="card receipt-card"><div class="receipt-heading"><span class="receipt-heading-label"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg><span data-i18n="receipt">REÇU DE STATIONNEMENT</span></span><strong id="receipt-date">—</strong></div><div class="receipt-row"><span data-i18n="assignedPlaceLabel">Place</span><strong id="finish-place">—</strong></div><div class="receipt-row"><span data-i18n="entryDate">Date d'entrée</span><strong id="finish-entry-date">—</strong></div><div class="receipt-row"><span data-i18n="exitDate">Date de sortie</span><strong id="finish-exit-date">—</strong></div><div class="receipt-row"><span data-i18n="planReceipt">Formule</span><strong id="finish-plan">—</strong></div><div class="receipt-row"><span data-i18n="duration">Durée</span><strong id="finish-duration">—</strong></div><div class="receipt-row"><span data-i18n="priceDebited">Prix débité</span><strong id="finish-price">—</strong></div><div class="receipt-divider"></div><div class="receipt-row receipt-total"><span data-i18n="finalBalance">Solde final</span><strong id="finish-balance">—</strong></div></div>
           <p class="message info-message" id="finish-gate-note" role="status" hidden></p>
           <p class="receipt-auto-home" id="finish-home-countdown" role="status" aria-live="polite">Retour automatique à l'accueil dans 30s...</p>
           <button class="button button-primary button-full" id="new-session" type="button" data-i18n="backHome">Retour à l'accueil</button>
         </section>
 
         <section class="page offline-page" id="page-offline" aria-labelledby="offline-title" hidden>
-          <div class="offline-symbol" aria-hidden="true">!</div><span class="eyebrow" data-i18n="connectionIssue">CONNEXION</span><h1 id="offline-title">ESP32 injoignable</h1><p class="intro" data-i18n="offlineText">Vérifiez votre connexion au Wi-Fi du parking et réessayez.</p><button class="button button-primary button-full" id="retry-button" type="button" data-i18n="retry">Réessayer</button><button class="text-link center-link" type="button" data-page-link="home" data-i18n="backHome">Retour à l'accueil</button>
+          <div class="offline-symbol" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-wifi-off"/></svg></div><span class="eyebrow" data-i18n="connectionIssue">CONNEXION</span><h1 id="offline-title">ESP32 injoignable</h1><p class="intro" data-i18n="offlineText">Vérifiez votre connexion au Wi-Fi du parking et réessayez.</p><button class="button button-primary button-full" id="retry-button" type="button" data-i18n="retry">Réessayer</button><button class="text-link center-link" type="button" data-page-link="home" data-i18n="backHome">Retour à l'accueil</button>
         </section>
       </div>
       <div class="code-expiry-modal" id="session-idle-modal" role="alertdialog" aria-modal="true" aria-labelledby="session-idle-title" aria-describedby="session-idle-message" hidden>
         <div class="code-expiry-dialog">
-          <span class="code-expiry-icon" aria-hidden="true">!</span>
+          <span class="code-expiry-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
           <h2 id="session-idle-title" data-i18n="inactivityTitle">Session inactive</h2>
           <p id="session-idle-message"><span data-i18n="inactivityWarning">Session inactive. Déconnexion dans</span> <strong id="session-idle-countdown">15</strong> <span data-i18n="secondsUnit">secondes...</span></p>
           <button class="button button-primary button-full" id="stay-connected" type="button" data-i18n="stayConnected">Rester connecté</button>
         </div>
       </div>
       <nav class="bottom-nav" aria-label="Navigation principale">
-        <button class="nav-item is-active" type="button" data-page-link="home"><span class="nav-icon" aria-hidden="true">⌂</span><span data-i18n="navHome">Accueil</span></button>
-        <button class="nav-item" type="button" data-page-link="session"><span class="nav-icon" aria-hidden="true">◷</span><span data-i18n="navSession">Session</span></button>
-        <button class="nav-item" type="button" data-page-link="help"><span class="nav-icon" aria-hidden="true">?</span><span data-i18n="navHelp">Aide</span></button>
+        <button class="nav-item is-active" type="button" data-page-link="home"><span class="nav-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span><span data-i18n="navHome">Accueil</span></button>
+        <button class="nav-item" type="button" data-page-link="session"><span class="nav-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><span data-i18n="navSession">Session</span></button>
+        <button class="nav-item" type="button" data-page-link="help"><span class="nav-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></span><span data-i18n="navHelp">Aide</span></button>
       </nav>
       <footer class="app-footer"><a href="/qr.html">Wi-Fi</a></footer>
     </main>

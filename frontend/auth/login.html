@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#07090d">
+    <title>Connexion · Smart Parking</title>
+    <link rel="stylesheet" href="/shared/ui.css">
+    <script type="module" src="./login.controller.js"></script>
+  </head>
+  <body class="login-page">
+    <main class="login-card">
+      <div class="brand">
+        <span class="brand-mark">P</span>
+        <span class="brand-text"><strong>Smart Parking</strong><small>Console microservices</small></span>
+      </div>
+      <h1>Connexion</h1>
+      <p class="muted">Compte ADMIN ou AGENT (auth-service).</p>
+      <form id="login-form">
+        <label class="field" for="email"><span>E-mail</span>
+          <input id="email" name="email" type="email" autocomplete="username" required autofocus>
+        </label>
+        <label class="field" for="password"><span>Mot de passe</span>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <p class="form-error" id="login-error" role="alert" hidden></p>
+        <button class="btn btn-primary" id="login-button" type="submit">Se connecter</button>
+      </form>
+      <p class="login-foot">JWT signé par auth-service · vérifié par la gateway</p>
+    </main>
+  </body>
+</html>
